@@ -200,7 +200,11 @@ export default function TicketTrackerSection() {
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      <span>Preview Invoice</span>
+                      <span>
+                        {ticketData.invoice.payment_status.toLowerCase() === 'lunas'
+                          ? 'Preview Invoice Lunas'
+                          : 'Preview Tagihan'}
+                      </span>
                     </button>
                     {ticketData.invoice.pdf_download_url && (
                       <a
