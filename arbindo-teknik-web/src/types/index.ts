@@ -27,6 +27,23 @@ export interface ServiceItem {
   iconName: 'zap' | 'cpu' | 'battery-charging' | 'volume-2';
 }
 
+export interface TicketInvoiceItem {
+  name: string;
+  qty: number;
+  unit_price: number;
+  subtotal: number;
+}
+
+export interface TicketInvoiceInfo {
+  id: string;
+  service_fee: number;
+  total_amount: number;
+  payment_method: string;
+  payment_status: string;
+  created_at: string;
+  items: TicketInvoiceItem[];
+}
+
 export interface TicketInfo {
   id: string;
   device_model: string;
@@ -34,6 +51,7 @@ export interface TicketInfo {
   step: number;
   note: string;
   created_at: string;
+  invoice?: TicketInvoiceInfo | null;
 }
 
 export interface TicketTrackResponse {
