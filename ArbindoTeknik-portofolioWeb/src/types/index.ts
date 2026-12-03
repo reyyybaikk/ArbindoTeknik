@@ -42,6 +42,8 @@ export interface TicketInvoiceInfo {
   payment_status: string;
   created_at: string;
   items: TicketInvoiceItem[];
+  pdf_preview_url?: string;
+  pdf_download_url?: string;
 }
 
 export interface TicketInfo {

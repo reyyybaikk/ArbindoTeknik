@@ -69,7 +69,9 @@ export async function trackServiceTicket(ticketId: string): Promise<TicketTrackR
                       typeof it.unit_price === 'number' &&
                       typeof it.subtotal === 'number'
                   )
-                : []
+                : [],
+              pdf_preview_url: typeof rawInv.pdf_preview_url === 'string' ? rawInv.pdf_preview_url : '',
+              pdf_download_url: typeof rawInv.pdf_download_url === 'string' ? rawInv.pdf_download_url : ''
             }
           : null;
 

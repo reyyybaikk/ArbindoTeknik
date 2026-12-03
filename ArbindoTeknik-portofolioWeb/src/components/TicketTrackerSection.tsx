@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, Eye, FileText, Loader2, Search, Ticket, X } from 'lucide-react';
-import { jsPDF } from 'jspdf';
 import { trackServiceTicket } from '@/lib/api';
 import { TicketInfo } from '@/types';
 
@@ -27,93 +26,6 @@ export default function TicketTrackerSection() {
   const [errorMsg, setErrorMsg] = useState('');
   const [ticketData, setTicketData] = useState<TicketInfo | null>(null);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
-
-  const handleDownloadInvoicePdf = (ticket: TicketInfo) => {
-    const inv = ticket.invoice;
-    if (!inv) return;
-
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-    let y = 20;
-
-    // Header
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(18);
-    doc.text('ARBINDO TEKNIK', 20, y);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.text('Spesialis Perbaikan Mesin Las Inverter, Modul Inverter & SMPS', 20, y + 6);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.text('INVOICE SERVIS', 190, y, { align: 'right' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.text(`No: ${inv.id}`, 190, y + 6, { align: 'right' });
-    doc.text(`Status: ${inv.payment_status.toUpperCase()}`, 190, y + 11, { align: 'right' });
-
-    y += 18;
-    doc.setDrawColor(200);
-    doc.line(20, y, 190, y);
-    y += 8;
-
-    // Metadata
-    doc.setFontSize(10);
-    doc.text(`Nomor Tiket : ${ticket.id}`, 20, y);
-    doc.text(`Tanggal Terbit : ${inv.created_at}`, 120, y);
-    y += 6;
-    doc.text(`Model Unit  : ${ticket.device_model}`, 20, y);
-    doc.text(`Metode Bayar   : ${inv.payment_method}`, 120, y);
-    y += 10;
-
-    // Table Header
-    doc.setFillColor(241, 245, 249);
-    doc.rect(20, y, 170, 8, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.text('Deskripsi / Komponen', 23, y + 5.5);
-    doc.text('Qty', 120, y + 5.5, { align: 'right' });
-    doc.text('Harga', 152, y + 5.5, { align: 'right' });
-    doc.text('Subtotal', 187, y + 5.5, { align: 'right' });
-    y += 12;
-
-    doc.setFont('helvetica', 'normal');
-    if (inv.items.length > 0) {
-      inv.items.forEach((item) => {
-        if (y > 265) {
-          doc.addPage();
-          y = 20;
-        }
-        doc.text(item.name.slice(0, 48), 23, y);
-        doc.text(String(item.qty), 120, y, { align: 'right' });
-        doc.text(formatRupiah(item.unit_price), 152, y, { align: 'right' });
-        doc.text(formatRupiah(item.subtotal), 187, y, { align: 'right' });
-        y += 7;
-      });
-    }
-
-    // Biaya Jasa
-    doc.text('Biaya Jasa Servis & Kalibrasi', 23, y);
-    doc.text('1', 120, y, { align: 'right' });
-    doc.text(formatRupiah(inv.service_fee), 152, y, { align: 'right' });
-    doc.text(formatRupiah(inv.service_fee), 187, y, { align: 'right' });
-    y += 8;
-
-    doc.line(20, y, 190, y);
-    y += 8;
-
-    // Total
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(12);
-    doc.text('TOTAL TAGIHAN', 120, y);
-    doc.text(formatRupiah(inv.total_amount), 187, y, { align: 'right' });
-    y += 14;
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(100);
-    doc.text('Terima kasih telah mempercayakan perbaikan perangkat Anda kepada Arbindo Teknik.', 20, y);
-
-    doc.save(`Invoice-${inv.id}.pdf`);
-  };
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -290,14 +202,17 @@ export default function TicketTrackerSection() {
                       <Eye className="w-3.5 h-3.5" />
                       <span>Preview Invoice</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadInvoicePdf(ticketData)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shadow-xs"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Unduh PDF</span>
-                    </button>
+                    {ticketData.invoice.pdf_download_url && (
+                      <a
+                        href={ticketData.invoice.pdf_download_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shadow-xs"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Unduh PDF</span>
+                      </a>
+                    )}
                   </div>
                 </div>
               )}
@@ -333,7 +248,15 @@ export default function TicketTrackerSection() {
                   </button>
                 </div>
 
-                <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto text-sm">
+                <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
+                  {ticketData.invoice.pdf_preview_url ? (
+                    <iframe
+                      src={ticketData.invoice.pdf_preview_url}
+                      className="w-full h-[60vh] border border-slate-200 dark:border-slate-800 rounded-xl bg-white"
+                      title={`Preview Invoice ${ticketData.invoice.id}`}
+                    />
+                  ) : (
+                    <>
                   <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 p-3 rounded-xl">
                     <span>Tanggal: <strong>{ticketData.invoice.created_at}</strong></span>
                     <span>Metode: <strong>{ticketData.invoice.payment_method}</strong></span>
@@ -386,6 +309,8 @@ export default function TicketTrackerSection() {
                       {formatRupiah(ticketData.invoice.total_amount)}
                     </span>
                   </div>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
@@ -396,14 +321,17 @@ export default function TicketTrackerSection() {
                   >
                     Tutup
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDownloadInvoicePdf(ticketData)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Unduh PDF</span>
-                  </button>
+                  {ticketData.invoice.pdf_download_url && (
+                    <a
+                      href={ticketData.invoice.pdf_download_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Unduh PDF</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
