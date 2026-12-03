@@ -46,12 +46,40 @@ export async function trackServiceTicket(ticketId: string): Promise<TicketTrackR
       return { success: false, message: 'Format data pelacakan dari server tidak valid.' };
     }
     if (ticketResponse.ticket) {
+      const rawInv = ticketResponse.ticket.invoice;
+      const validInvoice =
+        rawInv &&
+        typeof rawInv === 'object' &&
+        typeof rawInv.id === 'string' &&
+        typeof rawInv.total_amount === 'number' &&
+        typeof rawInv.payment_status === 'string'
+          ? {
+              id: rawInv.id,
+              service_fee: typeof rawInv.service_fee === 'number' ? rawInv.service_fee : 0,
+              total_amount: rawInv.total_amount,
+              payment_method: typeof rawInv.payment_method === 'string' ? rawInv.payment_method : 'Tunai',
+              payment_status: rawInv.payment_status,
+              created_at: typeof rawInv.created_at === 'string' ? rawInv.created_at : '-',
+              items: Array.isArray(rawInv.items)
+                ? rawInv.items.filter(
+                    (it) =>
+                      it &&
+                      typeof it.name === 'string' &&
+                      typeof it.qty === 'number' &&
+                      typeof it.unit_price === 'number' &&
+                      typeof it.subtotal === 'number'
+                  )
+                : []
+            }
+          : null;
+
       return {
         success: ticketResponse.success,
         message: ticketResponse.message,
         ticket: {
           ...ticketResponse.ticket,
-          step: Math.min(4, Math.max(1, Math.round(ticketResponse.ticket.step)))
+          step: Math.min(4, Math.max(1, Math.round(ticketResponse.ticket.step))),
+          invoice: validInvoice
         }
       };
     }
