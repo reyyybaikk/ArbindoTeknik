@@ -255,7 +255,7 @@ export default function TicketTrackerSection() {
                       Pembayaran QRIS
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Invoice {ticketData.invoice.id} • Nominal Otomatis
+                      Invoice {ticketData.invoice.id}
                     </p>
                   </div>
                   <button
@@ -283,7 +283,7 @@ export default function TicketTrackerSection() {
                     </p>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Scan menggunakan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking. Nominal akan terisi otomatis.
+                    Scan menggunakan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking.
                   </p>
                 </div>
               </div>
