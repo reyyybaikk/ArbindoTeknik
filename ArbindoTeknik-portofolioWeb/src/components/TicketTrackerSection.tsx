@@ -1,9 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, Eye, FileText, Loader2, Search, Ticket, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, Eye, FileText, Loader2, QrCode, Search, Ticket, X } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { trackServiceTicket } from '@/lib/api';
+import { generateDynamicQris } from '@/lib/qris';
 import { TicketInfo } from '@/types';
+
+const STATIC_QRIS = process.env.NEXT_PUBLIC_QRIS_STATIC || '';
 
 function formatRupiah(amount: number): string {
   return new Intl.NumberFormat('id-ID', {
@@ -26,6 +30,7 @@ export default function TicketTrackerSection() {
   const [errorMsg, setErrorMsg] = useState('');
   const [ticketData, setTicketData] = useState<TicketInfo | null>(null);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const [showQrisModal, setShowQrisModal] = useState(false);
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,6 +211,17 @@ export default function TicketTrackerSection() {
                           : 'Preview Tagihan'}
                       </span>
                     </button>
+                    {ticketData.invoice.payment_status.toLowerCase() !== 'lunas' &&
+                      Boolean(STATIC_QRIS) && (
+                        <button
+                          type="button"
+                          onClick={() => setShowQrisModal(true)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-xs"
+                        >
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>Bayar via QRIS</span>
+                        </button>
+                      )}
                     {ticketData.invoice.pdf_download_url && (
                       <a
                         href={ticketData.invoice.pdf_download_url}
@@ -220,6 +236,57 @@ export default function TicketTrackerSection() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Modal Pembayaran QRIS Dinamis */}
+          {showQrisModal && ticketData?.invoice && STATIC_QRIS && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+              onClick={() => setShowQrisModal(false)}
+            >
+              <div
+                className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                  <div>
+                    <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                      Pembayaran QRIS
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Invoice {ticketData.invoice.id} • Nominal Otomatis
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Tutup modal QRIS"
+                    onClick={() => setShowQrisModal(false)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 flex flex-col items-center text-center space-y-4">
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
+                    <QRCodeSVG
+                      value={generateDynamicQris(STATIC_QRIS, ticketData.invoice.total_amount)}
+                      size={210}
+                      level="M"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Total Tagihan</p>
+                    <p className="text-xl font-extrabold font-mono text-slate-900 dark:text-white">
+                      {formatRupiah(ticketData.invoice.total_amount)}
+                    </p>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Scan menggunakan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking. Nominal akan terisi otomatis.
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 
